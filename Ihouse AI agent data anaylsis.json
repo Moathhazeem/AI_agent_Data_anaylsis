@@ -1,5 +1,5 @@
 {
-  "name": "Ihouse AI agent data anaylsis",
+  "name": "AI agent data anaylsis",
   "nodes": [
     {
       "parameters": {
@@ -408,6 +408,518 @@
       ],
       "id": "fbfb56e2-fa87-4661-9b13-76ac04ba4b85",
       "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -256,
+        848
+      ],
+      "id": "ed51111e-b7fb-4922-8a44-c20474e8f438",
+      "name": "Schedule Trigger1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://edu-ihouseodoocom.odoo.com/json/2/product.product/search_read",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "bearer 087880a1fe6434affdbb64b20496ceb2efe60b3f_oak"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"domain\": [],\n  \"fields\": [\"name\", \"qty_available\", \"standard_price\", \"list_price\"],\n  \"limit\": 100\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -16,
+        848
+      ],
+      "id": "1bc6df8c-3e80-41d0-a5b3-b7113f97c5c5",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map((i) => i.json);\n\nlet totalCost = 0;\nlet totalRetail = 0;\nlet totalUnits = 0;\nconst lowStock = [];\n\nfor (const item of items) {\n  const qty = Number(item.qty_available || 0);\n  const cost = Number(item.standard_price || 0);\n  const price = Number(item.list_price || 0);\n\n  totalUnits += qty;\n  totalCost += qty * cost;\n  totalRetail += qty * price;\n\n  if (qty <= 5) {\n    lowStock.push({\n      id: item.id,\n      name: item.name,\n      qty_available: qty,\n      standard_price: cost,\n      list_price: price,\n    });\n  }\n}\n\nconst potentialProfit = totalRetail - totalCost;\nconst marginPct =\n  totalRetail > 0 ? Number(((potentialProfit / totalRetail) * 100).toFixed(2)) : 0;\n\nconst topByStockValue = [...items]\n  .map((i) => ({\n    name: i.name,\n    qty_available: Number(i.qty_available || 0),\n    stock_value: Number(((i.qty_available || 0) * (i.standard_price || 0)).toFixed(2)),\n  }))\n  .sort((a, b) => b.stock_value - a.stock_value)\n  .slice(0, 5);\n\nreturn [\n  {\n    json: {\n      snapshot_date: new Date().toISOString(),\n      total_skus: items.length,\n      total_units: totalUnits,\n      total_inventory_cost: Number(totalCost.toFixed(2)),\n      total_retail_value: Number(totalRetail.toFixed(2)),\n      potential_gross_profit: Number(potentialProfit.toFixed(2)),\n      estimated_margin_pct: marginPct,\n      low_stock_count: lowStock.length,\n      low_stock_items: lowStock.slice(0, 10),\n      top_stock_value_items: topByStockValue,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        416
+      ],
+      "id": "199f8899-651c-4f88-8644-0e7f521e5d25",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=أنت AI Business Analyst لمتجر إلكترونيات وإكسسوارات (iHouse / فرع نابلس). استلم بيانات الملخص المحسوبة بدقة في المدخلات، وقدّم تحليلاً تنفيذياً واضحاً ومباشراً باللغة العربية يشمل: ملخص الأداء العام، أبرز نقاط القوة، المخاطر الفورية، ومقترحات عملية للإدارة. لا تقم بإعادة حساب أرقام غير موجودة في البيانات.",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        496,
+        416
+      ],
+      "id": "c6972bd9-985a-4203-b33c-4e627f436c24",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        624
+      ],
+      "id": "d31f4102-83a8-477a-ab50-3b86b2e8fdf6",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "5bQnUFfdkzbJs3Ln",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"executive_summary\": \"string\",\n  \"period_comparison_note\": \"string\",\n  \"highlights\": [\"string\"],\n  \"risks\": [\"string\"],\n  \"recommendations\": [\"string\"]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        640,
+        624
+      ],
+      "id": "9f6e4401-c4a9-473f-96a0-0b4cc75bc290",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = $input.first().json.output || {};\nconst prev = $('Code in JavaScript1').first().json || {};\n\nconst rawDate = prev.snapshot_date ? new Date(prev.snapshot_date) : new Date();\nconst formattedDate = rawDate.toLocaleString('en-GB', {\n  timeZone: 'Asia/Jerusalem',\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit',\n  hour: '2-digit',\n  minute: '2-digit',\n  hour12: true,\n});\n\nconst renderList = (arr, color) =>\n  Array.isArray(arr) && arr.length\n    ? arr\n        .map(\n          (item) =>\n            `<li style=\"margin-bottom:8px;line-height:1.6;color:#334155;\">\n              <span style=\"color:${color};font-weight:bold;margin-left:6px;\">●</span>${item}\n            </li>`\n        )\n        .join('')\n    : '<li style=\"color:#64748b;\">لا يوجد بيانات</li>';\n\nconst htmlEmail = `\n<!DOCTYPE html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n  <meta charset=\"UTF-8\" />\n</head>\n<body style=\"margin:0;padding:0;background-color:#f1f5f9;font-family:'Segoe UI',Tahoma,Arial,sans-serif;direction:rtl;\">\n  <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#f1f5f9;padding:24px 12px;\">\n    <tr>\n      <td align=\"center\">\n        <table width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:640px;width:100%;background-color:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(15,23,42,0.08);\">\n          \n          <!-- Header -->\n          <tr>\n            <td style=\"background:linear-gradient(135deg,#0f172a,#1e293b);padding:24px 28px;color:#ffffff;\">\n              <div style=\"font-size:12px;color:#94a3b8;margin-bottom:6px;\">AI BUSINESS ANALYST REPORT</div>\n              <h1 style=\"margin:0;font-size:22px;font-weight:700;color:#ffffff;\">📊 تقرير تحليل الأداء والمخزون</h1>\n              <div style=\"margin-top:8px;font-size:13px;color:#cbd5e1;\">📅 التاريخ: ${formattedDate}</div>\n            </td>\n          </tr>\n\n          <!-- KPI Cards -->\n          <tr>\n            <td style=\"padding:20px 24px 8px 24px;\">\n              <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n                <tr>\n                  <td width=\"48%\" style=\"background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;\">\n                    <div style=\"font-size:12px;color:#64748b;\">إجمالي قيمة المخزون (تكلفة)</div>\n                    <div style=\"font-size:20px;font-weight:700;color:#0f172a;margin-top:4px;\">${Number(prev.total_inventory_cost || 0).toLocaleString()}</div>\n                  </td>\n                  <td width=\"4%\"></td>\n                  <td width=\"48%\" style=\"background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;\">\n                    <div style=\"font-size:12px;color:#64748b;\">الربح الإجمالي المتوقع (${prev.estimated_margin_pct ?? 0}%)</div>\n                    <div style=\"font-size:20px;font-weight:700;color:#16a34a;margin-top:4px;\">${Number(prev.potential_gross_profit || 0).toLocaleString()}</div>\n                  </td>\n                </tr>\n                <tr><td colspan=\"3\" height=\"12\"></td></tr>\n                <tr>\n                  <td width=\"48%\" style=\"background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;\">\n                    <div style=\"font-size:12px;color:#64748b;\">إجمالي الأصناف / الوحدات</div>\n                    <div style=\"font-size:18px;font-weight:700;color:#0f172a;margin-top:4px;\">${prev.total_skus ?? 0} صنف / ${prev.total_units ?? 0} قطعة</div>\n                  </td>\n                  <td width=\"4%\"></td>\n                  <td width=\"48%\" style=\"background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:14px;\">\n                    <div style=\"font-size:12px;color:#991b1b;\">أصناف منخفضة المخزون (≤ 5)</div>\n                    <div style=\"font-size:20px;font-weight:700;color:#dc2626;margin-top:4px;\">${prev.low_stock_count ?? 0} صنف</div>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Executive Summary -->\n          <tr>\n            <td style=\"padding:16px 24px;\">\n              <div style=\"background:#eff6ff;border-right:4px solid #2563eb;border-radius:8px;padding:14px 16px;\">\n                <h2 style=\"margin:0 0 8px 0;font-size:15px;color:#1e40af;\">📌 الملخص التنفيذي</h2>\n                <p style=\"margin:0;font-size:14px;line-height:1.7;color:#1e293b;\">${out.executive_summary || ''}</p>\n              </div>\n            </td>\n          </tr>\n\n          <!-- Period Comparison -->\n          <tr>\n            <td style=\"padding:0 24px 16px 24px;\">\n              <div style=\"background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px 16px;\">\n                <h2 style=\"margin:0 0 8px 0;font-size:15px;color:#0f172a;\">📈 مقارنة الفترة</h2>\n                <p style=\"margin:0;font-size:14px;line-height:1.7;color:#334155;\">${out.period_comparison_note || ''}</p>\n              </div>\n            </td>\n          </tr>\n\n          <!-- Highlights -->\n          <tr>\n            <td style=\"padding:0 24px 16px 24px;\">\n              <h2 style=\"margin:0 0 10px 0;font-size:15px;color:#15803d;\">✅ أبرز نقاط القوة</h2>\n              <ul style=\"margin:0;padding:0;list-style:none;\">\n                ${renderList(out.highlights, '#16a34a')}\n              </ul>\n            </td>\n          </tr>\n\n          <!-- Risks -->\n          <tr>\n            <td style=\"padding:0 24px 16px 24px;\">\n              <h2 style=\"margin:0 0 10px 0;font-size:15px;color:#b91c1c;\">⚠️ المخاطر والتنبيهات</h2>\n              <ul style=\"margin:0;padding:0;list-style:none;\">\n                ${renderList(out.risks, '#dc2626')}\n              </ul>\n            </td>\n          </tr>\n\n          <!-- Recommendations -->\n          <tr>\n            <td style=\"padding:0 24px 24px 24px;\">\n              <h2 style=\"margin:0 0 10px 0;font-size:15px;color:#1d4ed8;\">💡 التوصيات العملية</h2>\n              <ul style=\"margin:0;padding:0;list-style:none;\">\n                ${renderList(out.recommendations, '#2563eb')}\n              </ul>\n            </td>\n          </tr>\n\n          <!-- Footer -->\n          <tr>\n            <td style=\"background:#f8fafc;border-top:1px solid #e2e8f0;padding:14px 24px;text-align:center;font-size:12px;color:#64748b;\">\n              تم إنشاء هذا التقرير تلقائياً بواسطة نظام AI Business Analyst\n            </td>\n          </tr>\n\n        </table>\n      </td>\n    </tr>\n  </table>\n</body>\n</html>\n`;\n\nreturn [\n  {\n    json: {\n      snapshot_date: prev.snapshot_date || new Date().toISOString(),\n      formatted_date: formattedDate,\n      total_inventory_cost: prev.total_inventory_cost ?? 0,\n      potential_gross_profit: prev.potential_gross_profit ?? 0,\n      low_stock_count: prev.low_stock_count ?? 0,\n      executive_summary: out.executive_summary || '',\n      email_html: htmlEmail,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        416
+      ],
+      "id": "f805e649-3e9f-4def-a95f-bbdadc2ce42f",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "sendTo": "moathhazeem661@gmail.com",
+        "subject": "=تقرير AI Business Analyst - {{ $json.formatted_date }}",
+        "message": "={{ $json.email_html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1056,
+        416
+      ],
+      "id": "04a701e5-3b49-4988-ba5d-6936e8273a31",
+      "name": "Send a message1",
+      "webhookId": "9f263207-1a9d-46e3-9332-d118bf3fd83f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "9NcBOjKo4wAbWWGE",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const LOOKBACK_DAYS = 30;\nconst LEAD_TIME_DAYS = 7;\nconst SAFETY_DAYS = 5;\nconst SLOW_MOVING_MAX_BURN = 0.1; // أقل من 0.1 قطعة/يوم يُعتبر بطيئاً/راكداً\nconst URGENT_COVER_DAYS = 7;    // نفاد متوقع خلال 7 أيام أو أقل\n\nconst isServiceOrDelivery = (p) => {\n  const name = String(p.name || '').toLowerCase();\n  const type = String(p.type || '').toLowerCase();\n  return (\n    type === 'service' ||\n    name.includes('delivery') ||\n    name.includes('توصيل') ||\n    name.includes('shipping')\n  );\n};\n\n// سحب المنتجات من HTTP Request1 مباشرة واستبعاد الخدمات والتوصيل\nconst rawProducts = $('HTTP Request1')\n  .all()\n  .map((i) => i.json)\n  .filter((p) => !isServiceOrDelivery(p));\n\nconst incomingItems = $input.all().map((i) => i.json);\n\n// دعم تمرير سطور مبيعات إن كانت قادمة من عقدة سابقة (مثل sale.order.line أو pos.order.line)\nconst salesLines = incomingItems.filter((x) =>\n  Object.prototype.hasOwnProperty.call(x, 'product_uom_qty')\n);\n\nconst soldByProductId = new Map();\nconst cutoffDate = new Date(Date.now() - LOOKBACK_DAYS * 24 * 60 * 60 * 1000);\n\nfor (const line of salesLines) {\n  const lineDate = line.create_date ? new Date(line.create_date) : new Date();\n  if (lineDate >= cutoffDate) {\n    const pid = Array.isArray(line.product_id) ? line.product_id[0] : line.product_id;\n    const qtySold = Number(line.product_uom_qty || 0);\n    if (pid) {\n      soldByProductId.set(pid, (soldByProductId.get(pid) || 0) + qtySold);\n    }\n  }\n}\n\nconst analyzed = rawProducts.map((p) => {\n  const stock = Number(p.qty_available || 0);\n  const cost = Number(p.standard_price || 0);\n  const price = Number(p.list_price || 0);\n  const soldQty = soldByProductId.get(p.id) || 0;\n\n  const burnRate = Number((soldQty / LOOKBACK_DAYS).toFixed(3));\n  const daysOfCover =\n    burnRate > 0 ? Number((stock / burnRate).toFixed(1)) : stock > 0 ? 999 : 0;\n\n  const reorderPoint = burnRate * (LEAD_TIME_DAYS + SAFETY_DAYS);\n  const suggestedReorderQty =\n    burnRate > 0 ? Math.max(0, Math.ceil(reorderPoint - stock)) : 0;\n\n  const isSlowMoving = stock > 0 && burnRate <= SLOW_MOVING_MAX_BURN;\n  const isAtRiskOfStockout = stock <= 0 || daysOfCover <= URGENT_COVER_DAYS;\n\n  return {\n    id: p.id,\n    name: p.name,\n    current_stock: stock,\n    sold_last_30d: soldQty,\n    daily_burn_rate: burnRate,\n    days_of_cover: daysOfCover,\n    suggested_reorder_qty: suggestedReorderQty,\n    reorder_cost_estimate: Number((suggestedReorderQty * cost).toFixed(2)),\n    stock_cost_value: Number((stock * cost).toFixed(2)),\n    list_price: price,\n    is_slow_moving: isSlowMoving,\n    is_at_risk_of_stockout: isAtRiskOfStockout,\n  };\n});\n\nconst urgentAndReorder = analyzed\n  .filter((x) => x.is_at_risk_of_stockout || x.suggested_reorder_qty > 0)\n  .sort((a, b) => a.days_of_cover - b.days_of_cover);\n\nconst slowMoving = analyzed\n  .filter((x) => x.is_slow_moving)\n  .sort((a, b) => b.stock_cost_value - a.stock_cost_value);\n\nreturn [\n  {\n    json: {\n      snapshot_date: new Date().toISOString(),\n      parameters: {\n        lookback_days: LOOKBACK_DAYS,\n        lead_time_days: LEAD_TIME_DAYS,\n        safety_days: SAFETY_DAYS,\n      },\n      sales_data_connected: salesLines.length > 0,\n      summary: {\n        total_products: analyzed.length,\n        urgent_or_reorder_count: urgentAndReorder.length,\n        slow_moving_count: slowMoving.length,\n        total_suggested_reorder_units: urgentAndReorder.reduce(\n          (sum, x) => sum + x.suggested_reorder_qty,\n          0\n        ),\n        total_reorder_budget_est: Number(\n          urgentAndReorder.reduce((sum, x) => sum + x.reorder_cost_estimate, 0).toFixed(2)\n        ),\n      },\n      urgent_and_reorder_items: urgentAndReorder.slice(0, 15),\n      slow_moving_items: slowMoving.slice(0, 15),\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        848
+      ],
+      "id": "0cd7642a-1f57-430e-8d7e-90482c92ef73",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=أنت محلل ذكاء اصطناعي متخصص في إدارة المخزون (AI Inventory Intelligence) لمتجر إلكترونيات وإكسسوارات (فرع نابلس).\nستصلك بيانات محسوبة مسبقاً بصيغة JSON تتضمن: daily_burn_rate، days_of_cover، is_slow_moving، وsuggested_reorder_qty.\n\nالتعليمات:\n1. لا تغيّر أو تعيد حساب الأرقام الموجودة في المدخلات (daily_burn_rate، days_of_cover، suggested_reorder_qty، current_stock).\n2. استخرج المنتجات الأسرع عرضة للنفاد (urgent_stockouts) واشرح خطورة نفادها باختصار.\n3. رتّب خطة إعادة الطلب (reorder_plan) حسب الأولوية والتكلفة التقديرية.\n4. اقترح إجراءات عملية لتحريك أو تصريف المنتجات الراكدة (slow_moving_actions).\n\nبيانات المخزون المحسوبة:\n{{ JSON.stringify($json) }}",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        496,
+        848
+      ],
+      "id": "9e857ba6-dc9c-477b-9419-0b4c53e237f8",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        1056
+      ],
+      "id": "33c02ad8-72ec-4173-948f-ad5ac5ef2e05",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "5bQnUFfdkzbJs3Ln",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"inventory_overview\": \"string\",\n  \"urgent_stockouts\": [\n    {\n      \"product_name\": \"string\",\n      \"current_stock\": 0,\n      \"days_of_cover\": 0,\n      \"suggested_reorder_qty\": 0,\n      \"action_note\": \"string\"\n    }\n  ],\n  \"reorder_plan\": [\n    {\n      \"product_name\": \"string\",\n      \"suggested_reorder_qty\": 0,\n      \"estimated_cost\": 0,\n      \"priority\": \"high\"\n    }\n  ],\n  \"slow_moving_actions\": [\n    {\n      \"product_name\": \"string\",\n      \"current_stock\": 0,\n      \"daily_burn_rate\": 0,\n      \"recommendation\": \"string\"\n    }\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        640,
+        1056
+      ],
+      "id": "32d28817-366c-43d6-8591-8402f30e71d8",
+      "name": "Structured Output Parser2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = $input.first().json.output || {};\nconst prev = $('Code in JavaScript3').first().json || {};\nconst s = prev.summary || {};\n\nconst rawDate = prev.snapshot_date ? new Date(prev.snapshot_date) : new Date();\n\nconst formattedDate = rawDate.toLocaleString('en-GB', {\n  timeZone: 'Asia/Jerusalem',\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit',\n  hour: '2-digit',\n  minute: '2-digit',\n  hour12: true,\n});\n\n// خريطة مساعدة للبحث عن بيانات المنتج الأصلية من Code in JavaScript3\nconst sourceItems = [\n  ...(Array.isArray(prev.urgent_and_reorder_items) ? prev.urgent_and_reorder_items : []),\n  ...(Array.isArray(prev.slow_moving_items) ? prev.slow_moving_items : []),\n];\nconst byName = new Map(sourceItems.map((x) => [String(x.name || '').trim(), x]));\n\nconst resolveReorderQty = (itemName, aiQty) => {\n  const numericAi = Number(aiQty ?? 0);\n  if (numericAi > 0) return numericAi;\n\n  const src = byName.get(String(itemName || '').trim());\n  if (!src) return 0;\n  if (Number(src.suggested_reorder_qty || 0) > 0) return Number(src.suggested_reorder_qty);\n\n  const stock = Number(src.current_stock ?? 0);\n  if (stock < 0) return Math.abs(stock) + 5;\n  if (stock === 0) return 5;\n  return 0;\n};\n\nconst resolveEstimatedCost = (itemName, aiCost, finalQty) => {\n  const numericAi = Number(aiCost ?? 0);\n  if (numericAi > 0) return numericAi;\n\n  const src = byName.get(String(itemName || '').trim());\n  if (!src) return 0;\n  if (Number(src.reorder_cost_estimate || 0) > 0) return Number(src.reorder_cost_estimate);\n\n  const unitCost =\n    Number(src.current_stock || 0) > 0\n      ? Number(src.stock_cost_value || 0) / Number(src.current_stock || 1)\n      : Number(src.list_price || 0) * 0.7;\n\n  return Number((finalQty * Math.max(0, unitCost)).toFixed(2));\n};\n\nconst urgentRows =\n  Array.isArray(out.urgent_stockouts) && out.urgent_stockouts.length\n    ? out.urgent_stockouts\n        .map((item) => {\n          const qty = resolveReorderQty(item.product_name, item.suggested_reorder_qty);\n          return `\n      <tr>\n        <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:600;\">${item.product_name || ''}</td>\n        <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;color:#dc2626;text-align:center;\">${item.current_stock ?? 0}</td>\n        <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;color:#334155;text-align:center;\">${item.days_of_cover ?? 0}</td>\n        <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;color:#1d4ed8;text-align:center;font-weight:700;\">${qty}</td>\n        <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:13px;\">${item.action_note || ''}</td>\n      </tr>\n    `;\n        })\n        .join('')\n    : '<tr><td colspan=\"5\" style=\"padding:14px;text-align:center;color:#64748b;\">لا توجد حالات نفاد عاجلة</td></tr>';\n\nconst reorderSource =\n  Array.isArray(out.reorder_plan) && out.reorder_plan.length\n    ? out.reorder_plan\n    : Array.isArray(out.urgent_stockouts)\n      ? out.urgent_stockouts\n      : [];\n\nconst reorderRows = reorderSource.length\n  ? reorderSource\n      .map((row) => {\n        const qty = resolveReorderQty(row.product_name, row.suggested_reorder_qty);\n        const cost = resolveEstimatedCost(row.product_name, row.estimated_cost, qty);\n        const priority = row.priority || 'high';\n        return `\n      <tr>\n        <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:600;\">${row.product_name || ''}</td>\n        <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;color:#1d4ed8;text-align:center;font-weight:700;\">${qty}</td>\n        <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;color:#0f172a;text-align:center;\">${cost.toLocaleString()}</td>\n        <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;color:#334155;text-align:center;\">${priority}</td>\n      </tr>\n    `;\n      })\n      .join('')\n  : '<tr><td colspan=\"4\" style=\"padding:14px;text-align:center;color:#64748b;\">لا توجد عناصر تتطلب إعادة طلب حالياً</td></tr>';\n\nconst slowList =\n  Array.isArray(out.slow_moving_actions) && out.slow_moving_actions.length\n    ? out.slow_moving_actions\n        .map(\n          (x) => `\n      <li style=\"margin-bottom:12px;line-height:1.8;color:#334155;\">\n        <span style=\"color:#d97706;font-weight:bold;\">●</span>\n        <strong>${x.product_name || ''}</strong>\n        (المخزون: ${x.current_stock ?? 0}، سرعة البيع: ${x.daily_burn_rate ?? 0}/يوم)\n        — ${x.recommendation || ''}\n      </li>\n    `\n        )\n        .join('')\n    : '<li style=\"color:#64748b;\">لا توجد توصيات إضافية للركود</li>';\n\n// --- رسومات البيانات أسفل التقرير ---\nconst totalProducts = Number(s.total_products ?? 0);\nconst urgentCount = Number(s.urgent_or_reorder_count ?? 0);\nconst slowCount = Number(s.slow_moving_count ?? 0);\nconst healthyCount = Math.max(0, totalProducts - urgentCount - slowCount);\n\nconst toPct = (val) => (totalProducts > 0 ? Math.round((val / totalProducts) * 100) : 0);\nconst urgentPct = toPct(urgentCount);\nconst slowPct = toPct(slowCount);\nconst healthyPct = totalProducts > 0 ? Math.max(0, 100 - urgentPct - slowPct) : 0;\n\nconst costChartItems = reorderSource\n  .map((row) => {\n    const qty = resolveReorderQty(row.product_name, row.suggested_reorder_qty);\n    const cost = resolveEstimatedCost(row.product_name, row.estimated_cost, qty);\n    return {\n      name: row.product_name || 'منتج',\n      qty,\n      cost,\n    };\n  })\n  .filter((x) => x.cost > 0 || x.qty > 0)\n  .sort((a, b) => b.cost - a.cost)\n  .slice(0, 5);\n\nconst maxCost = Math.max(1, ...costChartItems.map((x) => x.cost));\n\nconst costChartHtml = costChartItems.length\n  ? costChartItems\n      .map((item) => {\n        const widthPct = Math.max(8, Math.round((item.cost / maxCost) * 100));\n        return `\n      <div style=\"margin-bottom:11px;\">\n        <div style=\"font-size:12px;color:#334155;margin-bottom:4px;\">\n          <strong>${item.name}</strong>\n          <span style=\"color:#1d4ed8;font-weight:700;float:left;\">${item.cost.toLocaleString()} (${item.qty} وحدة)</span>\n        </div>\n        <div style=\"width:100%;background:#e2e8f0;border-radius:6px;height:11px;overflow:hidden;\">\n          <div style=\"width:${widthPct}%;background:#2563eb;height:11px;border-radius:6px;\"></div>\n        </div>\n      </div>\n    `;\n      })\n      .join('')\n  : '<div style=\"font-size:12px;color:#64748b;\">لا توجد تكاليف إعادة طلب لعرضها في الرسم البياني.</div>';\n\nconst slowChartItems = Array.isArray(out.slow_moving_actions)\n  ? [...out.slow_moving_actions]\n      .sort((a, b) => Number(b.current_stock ?? 0) - Number(a.current_stock ?? 0))\n      .slice(0, 5)\n  : [];\n\nconst maxSlowStock = Math.max(1, ...slowChartItems.map((x) => Number(x.current_stock ?? 0)));\n\nconst slowChartHtml = slowChartItems.length\n  ? slowChartItems\n      .map((item) => {\n        const stock = Number(item.current_stock ?? 0);\n        const widthPct = Math.max(8, Math.round((stock / maxSlowStock) * 100));\n        return `\n      <div style=\"margin-bottom:11px;\">\n        <div style=\"font-size:12px;color:#334155;margin-bottom:4px;\">\n          <strong>${item.product_name || 'منتج'}</strong>\n          <span style=\"color:#d97706;font-weight:700;float:left;\">${stock} قطعة</span>\n        </div>\n        <div style=\"width:100%;background:#e2e8f0;border-radius:6px;height:11px;overflow:hidden;\">\n          <div style=\"width:${widthPct}%;background:#f59e0b;height:11px;border-radius:6px;\"></div>\n        </div>\n      </div>\n    `;\n      })\n      .join('')\n  : '<div style=\"font-size:12px;color:#64748b;\">لا توجد بيانات مخزون راكد لعرضها في الرسم البياني.</div>';\n\nconst kpi = (label, value, bg, border, color) => `\n  <td class=\"kpi-cell\" width=\"33.33%\" style=\"width:33.33%;padding:5px;\">\n    <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"\n      style=\"background:${bg};border:1px solid ${border};border-radius:10px;\">\n      <tr>\n        <td style=\"padding:13px;text-align:center;\">\n          <div style=\"font-size:12px;color:${color};\">${label}</div>\n          <div style=\"font-size:21px;font-weight:700;color:${color};margin-top:5px;\">${value}</div>\n        </td>\n      </tr>\n    </table>\n  </td>\n`;\n\nconst urgentTableStyle = `\n  width:100%;\n  border-collapse:collapse;\n  border:1px solid #e2e8f0;\n  min-width:520px;\n`;\n\nconst reorderTableStyle = `\n  width:100%;\n  border-collapse:collapse;\n  border:1px solid #e2e8f0;\n  min-width:440px;\n`;\n\nconst htmlEmail = `\n<!DOCTYPE html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<meta name=\"x-apple-disable-message-reformatting\">\n\n<style>\n- {\n    box-sizing:border-box;\n  }\n\n  body {\n    margin:0 !important;\n    padding:0 !important;\n    width:100% !important;\n    background-color:#f1f5f9;\n    font-family:'Segoe UI',Tahoma,Arial,sans-serif;\n    direction:rtl;\n    -webkit-text-size-adjust:100%;\n  }\n\n  table {\n    border-spacing:0;\n  }\n\n  .email-wrapper {\n    width:100%;\n    max-width:660px;\n    margin:0 auto;\n    background:#ffffff;\n    border-radius:14px;\n    overflow:hidden;\n  }\n\n  .email-padding {\n    padding-left:24px;\n    padding-right:24px;\n  }\n\n  .section-title {\n    font-size:16px;\n    margin:0 0 12px;\n  }\n\n  .table-scroll {\n    width:100%;\n    overflow-x:auto;\n    -webkit-overflow-scrolling:touch;\n  }\n\n  .data-table {\n    width:100%;\n    border-collapse:collapse;\n  }\n\n  .data-table th {\n    padding:10px;\n    text-align:center;\n    background:#f8fafc;\n    color:#475569;\n    font-size:12px;\n    border-bottom:1px solid #e2e8f0;\n    white-space:nowrap;\n  }\n\n  .data-table td {\n    font-size:13px;\n    line-height:1.6;\n  }\n\n  @media only screen and (max-width:600px) {\n\n    body {\n      padding:0 !important;\n    }\n\n    .outer-table {\n      padding:8px 0 !important;\n    }\n\n    .email-wrapper {\n      width:100% !important;\n      max-width:100% !important;\n      border-radius:0 !important;\n    }\n\n    .email-padding {\n      padding-left:14px !important;\n      padding-right:14px !important;\n    }\n\n    .header-content {\n      padding:20px 16px !important;\n    }\n\n    .header-title {\n      font-size:18px !important;\n      line-height:1.6 !important;\n    }\n\n    .header-subtitle {\n      font-size:11px !important;\n    }\n\n    .kpi-row {\n      display:block !important;\n      width:100% !important;\n    }\n\n    .kpi-cell {\n      display:block !important;\n      width:100% !important;\n      padding:5px 0 !important;\n    }\n\n    .kpi-cell table {\n      width:100% !important;\n    }\n\n    .section-title {\n      font-size:15px !important;\n    }\n\n    .overview-text {\n      font-size:13px !important;\n    }\n\n    .section-spacing {\n      padding-top:12px !important;\n      padding-bottom:14px !important;\n    }\n\n    .footer-content {\n      padding:14px !important;\n      font-size:11px !important;\n    }\n\n    .table-scroll {\n      overflow-x:auto !important;\n    }\n  }\n</style>\n</head>\n\n<body>\n\n<table class=\"outer-table\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"\n  style=\"background:#f1f5f9;padding:24px 12px;\">\n<tr>\n<td align=\"center\">\n\n<table class=\"email-wrapper\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"\n  style=\"max-width:660px;background:#ffffff;border-radius:14px;overflow:hidden;\">\n\n  <!-- HEADER -->\n  <tr>\n    <td class=\"header-content\"\n      style=\"background:#172554;padding:24px;color:#ffffff;\">\n\n      <div class=\"header-subtitle\"\n        style=\"font-size:12px;color:#bfdbfe;margin-bottom:6px;\">\n        AI INVENTORY INTELLIGENCE\n      </div>\n\n      <h1 class=\"header-title\"\n        style=\"margin:0;font-size:21px;color:#ffffff;line-height:1.5;\">\n        📦 تقرير ذكاء المخزون وإعادة الطلب\n      </h1>\n\n      <div style=\"margin-top:9px;font-size:13px;color:#e2e8f0;\">\n        📅 التاريخ: ${formattedDate}\n      </div>\n\n    </td>\n  </tr>\n\n  <!-- KPI -->\n  <tr>\n    <td class=\"email-padding section-spacing\" style=\"padding:18px 24px 8px;\">\n\n      <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n        <tr class=\"kpi-row\">\n\n          ${kpi(\n            'إجمالي المنتجات',\n            s.total_products ?? 0,\n            '#f8fafc',\n            '#e2e8f0',\n            '#0f172a'\n          )}\n\n          ${kpi(\n            'حالات نفاد / إعادة طلب',\n            s.urgent_or_reorder_count ?? 0,\n            '#fef2f2',\n            '#fecaca',\n            '#dc2626'\n          )}\n\n          ${kpi(\n            'منتجات راكدة',\n            s.slow_moving_count ?? 0,\n            '#fffbeb',\n            '#fde68a',\n            '#d97706'\n          )}\n\n        </tr>\n      </table>\n\n    </td>\n  </tr>\n\n  <!-- OVERVIEW -->\n  <tr>\n    <td class=\"email-padding section-spacing\" style=\"padding:14px 24px;\">\n\n      <div style=\"background:#eff6ff;border-right:4px solid #2563eb;border-radius:8px;padding:14px;\">\n\n        <h2 class=\"section-title\" style=\"color:#1e40af;\">\n          📌 نظرة عامة على المخزون\n        </h2>\n\n        <p class=\"overview-text\"\n          style=\"margin:0;font-size:14px;line-height:1.9;color:#1e293b;\">\n          ${out.inventory_overview || ''}\n        </p>\n\n      </div>\n    </td>\n  </tr>\n\n  <!-- URGENT STOCKOUTS -->\n  <tr>\n    <td class=\"email-padding section-spacing\" style=\"padding:0 24px 18px;\">\n\n      <h2 class=\"section-title\" style=\"color:#b91c1c;\">\n        🚨 أصناف معرضة للنفاد العاجل\n      </h2>\n\n      <div class=\"table-scroll\">\n        <table class=\"data-table\" cellpadding=\"0\" cellspacing=\"0\"\n          style=\"${urgentTableStyle}\">\n\n          <thead>\n            <tr>\n              <th style=\"text-align:right;\">المنتج</th>\n              <th>المخزون</th>\n              <th>أيام التغطية</th>\n              <th>إعادة طلب</th>\n              <th style=\"text-align:right;\">الإجراء</th>\n            </tr>\n          </thead>\n\n          <tbody>${urgentRows}</tbody>\n\n        </table>\n      </div>\n\n      <div style=\"font-size:11px;color:#94a3b8;margin-top:6px;\">\n        يمكن تمرير الجدول أفقياً لعرض جميع التفاصيل.\n      </div>\n\n    </td>\n  </tr>\n\n  <!-- REORDER PLAN -->\n  <tr>\n    <td class=\"email-padding section-spacing\" style=\"padding:0 24px 18px;\">\n\n      <h2 class=\"section-title\" style=\"color:#1d4ed8;\">\n        🛒 خطة إعادة الطلب\n      </h2>\n\n      <div class=\"table-scroll\">\n        <table class=\"data-table\" cellpadding=\"0\" cellspacing=\"0\"\n          style=\"${reorderTableStyle}\">\n\n          <thead>\n            <tr>\n              <th style=\"text-align:right;\">المنتج</th>\n              <th>الكمية المقترحة</th>\n              <th>التكلفة التقديرية</th>\n              <th>الأولوية</th>\n            </tr>\n          </thead>\n\n          <tbody>${reorderRows}</tbody>\n\n        </table>\n      </div>\n\n      <div style=\"font-size:11px;color:#94a3b8;margin-top:6px;\">\n        يمكن تمرير الجدول أفقياً لعرض جميع التفاصيل.\n      </div>\n\n    </td>\n  </tr>\n\n  <!-- SLOW MOVING -->\n  <tr>\n    <td class=\"email-padding section-spacing\" style=\"padding:0 24px 22px;\">\n\n      <h2 class=\"section-title\" style=\"color:#92400e;\">\n        🐢 إجراءات المنتجات الراكدة\n      </h2>\n\n      <ul style=\"margin:0;padding:0 18px 0 0;list-style:none;\">\n        ${slowList}\n      </ul>\n\n    </td>\n  </tr>\n\n  <!-- CHARTS SECTION (BELOW REPORT) -->\n  <tr>\n    <td class=\"email-padding section-spacing\" style=\"padding:0 24px 22px;\">\n\n      <div style=\"background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;\">\n\n        <h2 class=\"section-title\" style=\"color:#0f172a;margin-bottom:14px;\">\n          📊 رسومات بيانية للمخزون وإعادة الطلب\n        </h2>\n\n        <!-- Chart 1: Distribution Bar -->\n        <div style=\"background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:14px;\">\n          <div style=\"font-size:13px;font-weight:700;color:#1e293b;margin-bottom:8px;\">\n            توزيع حالة المنتجات (${totalProducts} منتج)\n          </div>\n          <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"\n            style=\"height:16px;border-radius:6px;overflow:hidden;background:#e2e8f0;\">\n            <tr>\n              ${urgentPct > 0 ? `<td width=\"${urgentPct}%\" style=\"background:#dc2626;height:16px;\"></td>` : ''}\n              ${slowPct > 0 ? `<td width=\"${slowPct}%\" style=\"background:#f59e0b;height:16px;\"></td>` : ''}\n              ${healthyPct > 0 ? `<td width=\"${healthyPct}%\" style=\"background:#10b981;height:16px;\"></td>` : ''}\n            </tr>\n          </table>\n          <div style=\"margin-top:8px;font-size:12px;color:#475569;\">\n            <span style=\"margin-left:12px;\"><span style=\"color:#dc2626;font-weight:700;\">■</span> نفاد / إعادة طلب: <strong>${urgentCount}</strong> (${urgentPct}%)</span>\n            <span style=\"margin-left:12px;\"><span style=\"color:#f59e0b;font-weight:700;\">■</span> راكدة: <strong>${slowCount}</strong> (${slowPct}%)</span>\n            <span><span style=\"color:#10b981;font-weight:700;\">■</span> مستقرة: <strong>${healthyCount}</strong> (${healthyPct}%)</span>\n          </div>\n        </div>\n\n        <!-- Chart 2: Reorder Estimated Cost -->\n        <div style=\"background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:14px;\">\n          <div style=\"font-size:13px;font-weight:700;color:#1d4ed8;margin-bottom:10px;\">\n            التكلفة التقديرية لإعادة الطلب حسب الصنف\n          </div>\n          ${costChartHtml}\n        </div>\n\n        <!-- Chart 3: Slow Moving Stock -->\n        <div style=\"background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;\">\n          <div style=\"font-size:13px;font-weight:700;color:#92400e;margin-bottom:10px;\">\n            أعلى المنتجات الراكدة من حيث المخزون الحالي\n          </div>\n          ${slowChartHtml}\n        </div>\n\n      </div>\n\n    </td>\n  </tr>\n\n  <!-- FOOTER -->\n  <tr>\n    <td class=\"footer-content\"\n      style=\"background:#f8fafc;border-top:1px solid #e2e8f0;padding:16px 24px;text-align:center;font-size:12px;color:#64748b;\">\n\n      تم إنشاء هذا التقرير تلقائياً بواسطة نظام\n      <strong>AI Inventory Intelligence</strong>\n\n    </td>\n  </tr>\n\n</table>\n\n</td>\n</tr>\n</table>\n\n</body>\n</html>\n`;\n\nreturn [\n  {\n    json: {\n      formatted_date: formattedDate,\n      inventory_email_html: htmlEmail,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        848
+      ],
+      "id": "7ee918e8-01fb-4d22-9739-de19fe687fba",
+      "name": "Code in JavaScript4"
+    },
+    {
+      "parameters": {
+        "sendTo": "moathhazeem661@gmail.com",
+        "subject": "=تقرير AI Inventory Intelligence - {{ $json.formatted_date }}",
+        "message": "={{ $json.inventory_email_html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        848
+      ],
+      "id": "4f810d48-eb1b-4ed7-b578-2bdc9a9a81cc",
+      "name": "Send a message2",
+      "webhookId": "9f263207-1a9d-46e3-9332-d118bf3fd83f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "9NcBOjKo4wAbWWGE",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const isServiceOrDelivery = (p) => {\n  const name = String(p.name || '').toLowerCase();\n  const type = String(p.type || '').toLowerCase();\n  return (\n    type === 'service' ||\n    name.includes('delivery') ||\n    name.includes('توصيل') ||\n    name.includes('shipping')\n  );\n};\n\nconst rawProducts = $('HTTP Request1')\n  .all()\n  .map((i) => i.json)\n  .filter((p) => !isServiceOrDelivery(p));\n\nconst totalStockCost = rawProducts.reduce(\n  (sum, p) => sum + Math.max(0, Number(p.qty_available || 0)) * Number(p.standard_price || 0),\n  0\n);\n\nconst anomalies = [];\n\nfor (const p of rawProducts) {\n  const id = p.id;\n  const name = p.name || 'منتج غير مسمى';\n  const stock = Number(p.qty_available ?? 0);\n  const cost = Number(p.standard_price ?? 0);\n  const price = Number(p.list_price ?? 0);\n  const costValue = Math.max(0, stock) * cost;\n  const sharePct = totalStockCost > 0 ? Number(((costValue / totalStockCost) * 100).toFixed(1)) : 0;\n\n  if (stock < 0) {\n    anomalies.push({\n      product_id: id,\n      product_name: name,\n      type: 'negative_stock',\n      severity: 'high',\n      metric_value: stock,\n      details: `المخزون سالب (${stock}) مما يشير إلى صرف/بيع دون رصيد كافٍ أو تأخر قيد الاستلام.`,\n    });\n  }\n\n  if (price > 0 && cost > 0 && price < cost) {\n    anomalies.push({\n      product_id: id,\n      product_name: name,\n      type: 'price_below_cost',\n      severity: 'high',\n      metric_value: Number((price - cost).toFixed(2)),\n      details: `سعر البيع (${price}) أقل من التكلفة (${cost}) مما يسبب خسارة على كل وحدة.`,\n    });\n  }\n\n  if (stock > 0 && cost <= 0) {\n    anomalies.push({\n      product_id: id,\n      product_name: name,\n      type: 'missing_cost_with_stock',\n      severity: 'medium',\n      metric_value: stock,\n      details: `يوجد مخزون (${stock}) لكن التكلفة (standard_price) تساوي 0، مما يشوّه حساب الهوامش والتقييم.`,\n    });\n  }\n\n  if (price <= 0) {\n    anomalies.push({\n      product_id: id,\n      product_name: name,\n      type: 'missing_or_zero_price',\n      severity: 'medium',\n      metric_value: price,\n      details: `سعر البيع (list_price) يساوي ${price} أو أقل.`,\n    });\n  }\n\n  if (sharePct >= 10) {\n    anomalies.push({\n      product_id: id,\n      product_name: name,\n      type: 'high_value_concentration',\n      severity: 'low',\n      metric_value: sharePct,\n      details: `يستحوذ على ${sharePct}% من إجمالي قيمة تكلفة المخزون (${costValue.toFixed(2)}).`,\n    });\n  }\n}\n\nreturn [\n  {\n    json: {\n      snapshot_date: new Date().toISOString(),\n      checked_products_count: rawProducts.length,\n      anomalies_count: anomalies.length,\n      high_severity_count: anomalies.filter((a) => a.severity === 'high').length,\n      anomalies: anomalies.slice(0, 30),\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        1232
+      ],
+      "id": "8355a641-fe8b-4778-9fb7-f63673d700b6",
+      "name": "Code in JavaScript5"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=أنت نظام AI Anomaly Detection لمتجر إلكترونيات وإكسسوارات (فرع نابلس).\nستصلك قائمة بالشذوذات المكتشفة برمجياً في بيانات المخزون والأسعار والتكاليف بصيغة JSON.\n\nالتعليمات:\n1. لا تختلق شذوذات غير موجودة في المدخلات، ولا تغيّر الأرقام الواردة فيها.\n2. لخّص الوضع العام للشذوذات في anomaly_summary.\n3. رتّب أهم الحالات في top_anomalies مع تحديد السبب المحتمل (possible_cause) والإجراء التصحيحي (corrective_action).\n\nالبيانات:\n{{ JSON.stringify($json) }}",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        512,
+        1232
+      ],
+      "id": "12b0e710-bd7a-4c89-bb8c-1bc289e9d971",
+      "name": "AI Agent3"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        512,
+        1440
+      ],
+      "id": "0f1d26dc-28fd-44e3-bf16-c4aedb857dc4",
+      "name": "Google Gemini Chat Model3",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "5bQnUFfdkzbJs3Ln",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"anomaly_summary\": \"string\",\n  \"top_anomalies\": [\n    {\n      \"product_name\": \"string\",\n      \"type\": \"string\",\n      \"severity\": \"high\",\n      \"possible_cause\": \"string\",\n      \"corrective_action\": \"string\"\n    }\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        656,
+        1440
+      ],
+      "id": "1fa652cf-4026-49b3-8f94-dec132cc9554",
+      "name": "Structured Output Parser3"
+    },
+    {
+      "parameters": {
+        "jsCode": "// غيّر 'Code in JavaScript5' إلى الاسم الدقيق لعقدة الكود التي تسبق AI Agent3\nconst codeNodeData = $('Code in JavaScript5').first()?.json || {};\nconst aiOut = $('AI Agent3').first()?.json?.output || $input.first()?.json?.output || {};\n\nconst checkedCount = Number(codeNodeData.checked_products_count ?? 0);\nconst rawAnomalies = Array.isArray(codeNodeData.anomalies) ? codeNodeData.anomalies : [];\nconst aiTopAnomalies = Array.isArray(aiOut.top_anomalies) ? aiOut.top_anomalies : [];\n\nconst anomaliesCount = Number(\n  codeNodeData.anomalies_count ?? (rawAnomalies.length || aiTopAnomalies.length)\n);\nconst highSeverityCount = Number(\n  codeNodeData.high_severity_count ??\n    rawAnomalies.filter((a) => String(a.severity || '').toLowerCase() === 'high').length\n);\nconst mediumSeverityCount = rawAnomalies.filter(\n  (a) => String(a.severity || '').toLowerCase() === 'medium'\n).length;\nconst lowSeverityCount = Math.max(0, anomaliesCount - highSeverityCount - mediumSeverityCount);\n\nconst rawDate = codeNodeData.snapshot_date ? new Date(codeNodeData.snapshot_date) : new Date();\nconst weekdayAr = rawDate.toLocaleDateString('ar-JO', {\n  timeZone: 'Asia/Jerusalem',\n  weekday: 'long',\n});\nconst datePart = rawDate.toLocaleDateString('en-GB', {\n  timeZone: 'Asia/Jerusalem',\n  day: '2-digit',\n  month: '2-digit',\n  year: 'numeric',\n});\nconst timePart = rawDate.toLocaleTimeString('en-US', {\n  timeZone: 'Asia/Jerusalem',\n  hour: '2-digit',\n  minute: '2-digit',\n  hour12: true,\n});\nconst formattedDate = `${weekdayAr}، ${datePart} - ${timePart}`;\n\nconst severityBadge = (sev) => {\n  const s = String(sev || '').toLowerCase();\n  if (s === 'high') {\n    return '<span style=\"display:inline-block;padding:3px 8px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:11px;font-weight:700;\">عالية</span>';\n  }\n  if (s === 'medium') {\n    return '<span style=\"display:inline-block;padding:3px 8px;border-radius:999px;background:#fef3c7;color:#b45309;font-size:11px;font-weight:700;\">متوسطة</span>';\n  }\n  return '<span style=\"display:inline-block;padding:3px 8px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:700;\">منخفضة</span>';\n};\n\nconst aiByName = new Map(\n  aiTopAnomalies.map((x) => [String(x.product_name || '').trim().toLowerCase(), x])\n);\n\nconst rowsSource = rawAnomalies.length ? rawAnomalies : aiTopAnomalies;\n\nconst anomalyRows = rowsSource.length\n  ? rowsSource\n      .map((item) => {\n        const name = item.product_name || 'منتج غير مسمى';\n        const aiMatch = aiByName.get(String(name).trim().toLowerCase()) || {};\n        const typeLabel = item.type || aiMatch.type || 'anomaly';\n        const sev = item.severity || aiMatch.severity || 'high';\n        const cause = aiMatch.possible_cause || item.details || '-';\n        const action = aiMatch.corrective_action || 'مراجعة السجل في Odoo وتصحيح البيانات.';\n        return `\n          <tr>\n            <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:600;\">${name}</td>\n            <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;color:#334155;text-align:center;\">${typeLabel}</td>\n            <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;text-align:center;\">${severityBadge(sev)}</td>\n            <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:13px;\">${cause}</td>\n            <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;color:#1e3a8a;font-size:13px;\">${action}</td>\n          </tr>\n        `;\n      })\n      .join('')\n  : '<tr><td colspan=\"5\" style=\"padding:14px;text-align:center;color:#64748b;\">لا توجد حالات شذوذ مكتشفة حالياً</td></tr>';\n\n// 1) مخطط حلقي (Doughnut Chart) لتوزيع الخطورة\nconst doughnutConfig = {\n  type: 'doughnut',\n  data: {\n    labels: ['عالية', 'متوسطة', 'منخفضة'],\n    datasets: [\n      {\n        data: [highSeverityCount, mediumSeverityCount, lowSeverityCount],\n        backgroundColor: ['#dc2626', '#f59e0b', '#0284c7'],\n      },\n    ],\n  },\n  options: {\n    plugins: {\n      legend: { position: 'bottom' },\n    },\n  },\n};\n\nconst doughnutChartUrl =\n  'https://quickchart.io/chart?w=520&h=240&bkg=white&c=' +\n  encodeURIComponent(JSON.stringify(doughnutConfig));\n\n// 2) مخطط عمودي بسيط (Bar Chart) لمقارنة أعداد الفحص والشذوذ\nconst barConfig = {\n  type: 'bar',\n  data: {\n    labels: ['المنتجات المفحوصة', 'إجمالي الشذوذات', 'عالية الخطورة'],\n    datasets: [\n      {\n        label: 'العدد',\n        data: [checkedCount, anomaliesCount, highSeverityCount],\n        backgroundColor: ['#1d4ed8', '#d97706', '#dc2626'],\n        borderRadius: 6,\n      },\n    ],\n  },\n  options: {\n    plugins: {\n      legend: { display: false },\n    },\n    scales: {\n      y: { beginAtZero: true },\n    },\n  },\n};\n\nconst barChartUrl =\n  'https://quickchart.io/chart?w=520&h=240&bkg=white&c=' +\n  encodeURIComponent(JSON.stringify(barConfig));\n\nconst kpiCard = (label, value, bg, border, color) => `\n  <td class=\"kpi-cell\" width=\"33.33%\" style=\"width:33.33%;padding:5px;\">\n    <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"\n      style=\"background:${bg};border:1px solid ${border};border-radius:10px;\">\n      <tr>\n        <td style=\"padding:13px;text-align:center;\">\n          <div style=\"font-size:12px;color:${color};\">${label}</div>\n          <div style=\"font-size:21px;font-weight:700;color:${color};margin-top:5px;\">${value}</div>\n        </td>\n      </tr>\n    </table>\n  </td>\n`;\n\nconst htmlEmail = `\n<!DOCTYPE html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<style>\n  * { box-sizing:border-box; }\n  body {\n    margin:0 !important;\n    padding:0 !important;\n    width:100% !important;\n    background-color:#f1f5f9;\n    font-family:'Segoe UI',Tahoma,Arial,sans-serif;\n    direction:rtl;\n  }\n  table { border-spacing:0; }\n  .email-wrapper {\n    width:100%;\n    max-width:680px;\n    margin:0 auto;\n    background:#ffffff;\n    border-radius:14px;\n    overflow:hidden;\n  }\n  .email-padding { padding-left:24px; padding-right:24px; }\n  .section-title { font-size:16px; margin:0 0 12px; }\n  .table-scroll { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }\n  .data-table { width:100%; min-width:560px; border-collapse:collapse; border:1px solid #e2e8f0; }\n  .data-table th {\n    padding:10px;\n    text-align:center;\n    background:#f8fafc;\n    color:#475569;\n    font-size:12px;\n    border-bottom:1px solid #e2e8f0;\n    white-space:nowrap;\n  }\n  .data-table td { font-size:13px; line-height:1.6; }\n  @media only screen and (max-width:600px) {\n    .outer-table { padding:8px 0 !important; }\n    .email-wrapper { width:100% !important; max-width:100% !important; border-radius:0 !important; }\n    .email-padding { padding-left:14px !important; padding-right:14px !important; }\n    .kpi-row { display:block !important; width:100% !important; }\n    .kpi-cell { display:block !important; width:100% !important; padding:5px 0 !important; }\n  }\n</style>\n</head>\n<body>\n<table class=\"outer-table\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f1f5f9;padding:24px 12px;\">\n  <tr>\n    <td align=\"center\">\n      <table class=\"email-wrapper\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n        <tr>\n          <td style=\"background:#172554;padding:24px;color:#ffffff;\">\n            <div style=\"font-size:12px;color:#bfdbfe;margin-bottom:6px;\">AI ANOMALY DETECTION</div>\n            <h1 style=\"margin:0;font-size:21px;color:#ffffff;line-height:1.5;\">🚨 تقرير كشف الشذوذات والتنبيهات</h1>\n            <div style=\"margin-top:9px;font-size:13px;color:#e2e8f0;\">📅 ${formattedDate}</div>\n          </td>\n        </tr>\n        <tr>\n          <td class=\"email-padding\" style=\"padding:18px 24px 8px;\">\n            <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n              <tr class=\"kpi-row\">\n                ${kpiCard('إجمالي المنتجات المفحوصة', checkedCount, '#f8fafc', '#e2e8f0', '#0f172a')}\n                ${kpiCard('إجمالي الشذوذات', anomaliesCount, '#fffbeb', '#fde68a', '#b45309')}\n                ${kpiCard('شذوذات عالية الخطورة', highSeverityCount, '#fef2f2', '#fecaca', '#dc2626')}\n              </tr>\n            </table>\n          </td>\n        </tr>\n        <tr>\n          <td class=\"email-padding\" style=\"padding:14px 24px;\">\n            <div style=\"background:#fef2f2;border-right:4px solid #dc2626;border-radius:8px;padding:14px;\">\n              <h2 class=\"section-title\" style=\"color:#991b1b;\">📌 ملخص الشذوذات المكتشفة</h2>\n              <p style=\"margin:0;font-size:14px;line-height:1.8;color:#1e293b;\">\n                ${aiOut.anomaly_summary || 'تم فحص بيانات المخزون والأسعار والتكاليف ورصد الحالات غير الطبيعية.'}\n              </p>\n            </div>\n          </td>\n        </tr>\n        <tr>\n          <td class=\"email-padding\" style=\"padding:0 24px 22px;\">\n            <h2 class=\"section-title\" style=\"color:#0f172a;\">📋 تفاصيل الحالات غير الطبيعية</h2>\n            <div class=\"table-scroll\">\n              <table class=\"data-table\" cellpadding=\"0\" cellspacing=\"0\">\n                <thead>\n                  <tr>\n                    <th style=\"text-align:right;\">المنتج</th>\n                    <th>النوع</th>\n                    <th>الخطورة</th>\n                    <th style=\"text-align:right;\">السبب المحتمل</th>\n                    <th style=\"text-align:right;\">الإجراء التصحيحي</th>\n                  </tr>\n                </thead>\n                <tbody>${anomalyRows}</tbody>\n              </table>\n            </div>\n          </td>\n        </tr>\n\n        <!-- CHARTS SECTION (DOUGHNUT + SIMPLE BAR BELOW REPORT) -->\n        <tr>\n          <td class=\"email-padding\" style=\"padding:0 24px 22px;\">\n            <div style=\"background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;\">\n              <h2 class=\"section-title\" style=\"color:#0f172a;margin-bottom:14px;\">\n                📊 رسومات بيانية للشذوذات\n              </h2>\n\n              <div style=\"background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:14px;text-align:center;\">\n                <div style=\"font-size:13px;font-weight:700;color:#1e293b;margin-bottom:8px;\">\n                  توزيع حالات الشذوذ حسب الخطورة\n                </div>\n                <img src=\"${doughnutChartUrl}\" alt=\"مخطط توزيع الخطورة\"\n                  style=\"width:100%;max-width:520px;height:auto;border-radius:6px;display:block;margin:0 auto;\" />\n              </div>\n\n              <div style=\"background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;text-align:center;\">\n                <div style=\"font-size:13px;font-weight:700;color:#1e3a8a;margin-bottom:8px;\">\n                  مقارنة أعداد الفحص والشذوذ\n                </div>\n                <img src=\"${barChartUrl}\" alt=\"مخطط مقارنة أعداد الفحص والشذوذ\"\n                  style=\"width:100%;max-width:520px;height:auto;border-radius:6px;display:block;margin:0 auto;\" />\n              </div>\n            </div>\n          </td>\n        </tr>\n\n        <tr>\n          <td style=\"background:#f8fafc;border-top:1px solid #e2e8f0;padding:15px 24px;text-align:center;font-size:12px;color:#64748b;\">\n            تم إنشاء هذا التقرير تلقائياً بواسطة نظام <strong>AI Anomaly Detection</strong>\n          </td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n`;\n\nreturn [\n  {\n    json: {\n      formatted_date: formattedDate,\n      anomaly_email_html: htmlEmail,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        1232
+      ],
+      "id": "06241447-4cb6-4e39-8c3c-ed13c9140d8b",
+      "name": "Code in JavaScript6"
+    },
+    {
+      "parameters": {
+        "sendTo": "moathhazeem661@gmail.com",
+        "subject": "=تقرير AI Anomaly Detection - {{ $json.formatted_date }}",
+        "message": "={{ $json.anomaly_email_html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1056,
+        1232
+      ],
+      "id": "13407b9f-3c27-483a-ac4a-fe71f3219a1e",
+      "name": "Send a message3",
+      "webhookId": "9f263207-1a9d-46e3-9332-d118bf3fd83f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "9NcBOjKo4wAbWWGE",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "ihouse_business_analysis",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "branch",
+              "fieldValue": "Nablus"
+            },
+            {
+              "fieldId": "snapshot_date",
+              "fieldValue": "={{ $('Code in JavaScript2').item.json.snapshot_date }}"
+            },
+            {
+              "fieldId": "executive_summary",
+              "fieldValue": "={{ $('AI Agent1').first().json.output.executive_summary }}"
+            },
+            {
+              "fieldId": "key_highlights",
+              "fieldValue": "={{ ($('AI Agent1').first()?.json?.output?.highlights || []).map(item => '• ' + (typeof item === 'object' ? (item.title || item.text || item.highlight || JSON.stringify(item)) : String(item))).join('\\n') }}"
+            },
+            {
+              "fieldId": "recommendations",
+              "fieldValue": "={{ ($('AI Agent1').first()?.json?.output?.recommendations || []).map(item => '• ' + (typeof item === 'object' ? (item.action || item.recommendation || item.title || item.text || JSON.stringify(item)) : String(item))).join('\\n') }}"
+            },
+            {
+              "fieldId": "raw_output",
+              "fieldValue": "={{ $('AI Agent1').first().json.output }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1264,
+        416
+      ],
+      "id": "38f6bac2-3a55-4022-b931-e458a65dfd75",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "mP3my4PJWVYwMgY8",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "ihouse_inventory_intelligence",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "branch",
+              "fieldValue": "Nablus"
+            },
+            {
+              "fieldId": "snapshot_date",
+              "fieldValue": "={{ $('Code in JavaScript3').first().json.snapshot_date }}"
+            },
+            {
+              "fieldId": "total_products",
+              "fieldValue": "={{ $('Code in JavaScript3').first().json.summary.total_products }}"
+            },
+            {
+              "fieldId": "urgent_or_reorder_count",
+              "fieldValue": "={{ $('Code in JavaScript3').first().json.summary.urgent_or_reorder_count }}"
+            },
+            {
+              "fieldId": "slow_moving_count",
+              "fieldValue": "={{ $('Code in JavaScript3').first().json.summary.slow_moving_count }}"
+            },
+            {
+              "fieldId": "total_suggested_reorder_units",
+              "fieldValue": "={{ $('Code in JavaScript3').first().json.summary.total_suggested_reorder_units }}"
+            },
+            {
+              "fieldId": "total_reorder_budget_est",
+              "fieldValue": "={{ $('Code in JavaScript3').first().json.summary.total_reorder_budget_est }}"
+            },
+            {
+              "fieldId": "inventory_overview",
+              "fieldValue": "={{ $('AI Agent2').first().json.output.inventory_overview }}"
+            },
+            {
+              "fieldId": "urgent_stockouts",
+              "fieldValue": "={{ ($('AI Agent2').first()?.json?.output?.urgent_stockouts || []).map(item => '• ' + (item.product_name || '') + ' (المخزون: ' + (item.current_stock ?? 0) + '، أيام التغطية: ' + (item.days_of_cover ?? 0) + '، إعادة طلب: ' + (item.suggested_reorder_qty ?? 0) + ')' + (item.action_note ? ' — ' + item.action_note : '')).join('\\n') }}"
+            },
+            {
+              "fieldId": "reorder_plan",
+              "fieldValue": "={{ ($('AI Agent2').first()?.json?.output?.reorder_plan || []).map(row => '• ' + (row.product_name || '') + ' — الكمية المقترحة: ' + (row.suggested_reorder_qty ?? 0) + ' | التكلفة التقديرية: ' + (row.estimated_cost ?? 0) + (row.priority ? ' | الأولوية: ' + row.priority : '')).join('\\n') }}"
+            },
+            {
+              "fieldId": "slow_moving_actions",
+              "fieldValue": "={{ ($('AI Agent2').first()?.json?.output?.slow_moving_actions || []).map(x => '• ' + (x.product_name || '') + ' (المخزون: ' + (x.current_stock ?? 0) + '، سرعة البيع: ' + (x.daily_burn_rate ?? 0) + '/يوم)' + (x.recommendation ? ' — ' + x.recommendation : '')).join('\\n') }}"
+            },
+            {
+              "fieldId": "raw_output",
+              "fieldValue": "={{ $('AI Agent2').first().json.output }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1296,
+        848
+      ],
+      "id": "bf52e9f3-5868-4254-8536-460f4c7ac191",
+      "name": "Create a row1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "mP3my4PJWVYwMgY8",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "ihouse_anomaly_detections",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "branch",
+              "fieldValue": "Nablus"
+            },
+            {
+              "fieldId": "snapshot_date",
+              "fieldValue": "={{ $('Code in JavaScript5').first().json.snapshot_date }}"
+            },
+            {
+              "fieldId": "checked_products_count",
+              "fieldValue": "={{ $('Code in JavaScript5').first().json.checked_products_count }}"
+            },
+            {
+              "fieldId": "anomalies_count",
+              "fieldValue": "={{ $('Code in JavaScript5').first().json.anomalies_count }}"
+            },
+            {
+              "fieldId": "high_severity_count",
+              "fieldValue": "={{ $('Code in JavaScript5').first().json.high_severity_count }}"
+            },
+            {
+              "fieldId": "anomaly_summary",
+              "fieldValue": "={{ $('AI Agent3').first().json.output.anomaly_summary }}"
+            },
+            {
+              "fieldId": "top_anomalies",
+              "fieldValue": "={{ ($('AI Agent3').first()?.json?.output?.top_anomalies || []).map(item => '• ' + (item.product_name || '') + (item.type ? ' [' + item.type + ']' : '') + (item.severity ? ' — الخطورة: ' + item.severity : '') + (item.possible_cause ? ' | السبب: ' + item.possible_cause : '') + (item.corrective_action ? ' | الإجراء: ' + item.corrective_action : '')).join('\\n') }}"
+            },
+            {
+              "fieldId": "raw_output",
+              "fieldValue": "={{ [($('AI Agent3').first()?.json?.output?.anomaly_summary ? '• الملخص: ' + $('AI Agent3').first().json.output.anomaly_summary : null), ...(($('AI Agent3').first()?.json?.output?.top_anomalies || []).map(item => '• ' + (item.product_name || '') + (item.type ? ' [' + item.type + ']' : '') + (item.severity ? ' — الخطورة: ' + item.severity : '') + (item.possible_cause ? ' | السبب: ' + item.possible_cause : '') + (item.corrective_action ? ' | الإجراء: ' + item.corrective_action : '')))].filter(Boolean).join('\\n') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1296,
+        1232
+      ],
+      "id": "b705f9fa-bf54-4f18-bddd-918d1e18fe8e",
+      "name": "Create a row3",
+      "credentials": {
+        "supabaseApi": {
+          "id": "mP3my4PJWVYwMgY8",
+          "name": "Supabase account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -504,6 +1016,246 @@
           }
         ]
       ]
+    },
+    "Schedule Trigger1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code in JavaScript5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser2": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript4": {
+      "main": [
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript5": {
+      "main": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent3": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser3": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript6": {
+      "main": [
+        [
+          {
+            "node": "Send a message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message2": {
+      "main": [
+        [
+          {
+            "node": "Create a row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message3": {
+      "main": [
+        [
+          {
+            "node": "Create a row3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row1": {
+      "main": [
+        []
+      ]
+    },
+    "Create a row3": {
+      "main": [
+        []
+      ]
     }
   },
   "active": false,
@@ -512,7 +1264,7 @@
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "414a4582-396c-47b3-886c-d18518ac262a",
+  "versionId": "09c6f91e-398f-47d9-8f7b-dfe6390331c8",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "312b8e1c27ba1ae94b15ee40f5b475cef18128657bfd8917a13927efa9db76b9"
